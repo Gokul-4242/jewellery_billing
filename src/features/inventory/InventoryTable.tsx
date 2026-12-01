@@ -7,6 +7,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
 import { useRates } from '../../context/RateContext';
+import { getErrorMessage } from '../../utils/error';
 
 interface InventoryTableProps {
     initialStatusFilter?: 'All' | 'Low Stock' | 'Out of Stock' | 'Alerts';
@@ -141,7 +142,7 @@ const InventoryTable: React.FC<InventoryTableProps> = ({ initialStatusFilter = '
             showToast('Product deleted successfully', 'success');
             setDeleteModal({ isOpen: false, productId: null, isDeleting: false });
         } catch (err) {
-            showToast('Failed to delete product', 'error');
+            showToast(getErrorMessage(err, 'Failed to delete product'), 'error');
             setDeleteModal(prev => ({ ...prev, isDeleting: false }));
         }
     };

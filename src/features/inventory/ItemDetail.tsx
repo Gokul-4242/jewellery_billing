@@ -7,6 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { CustomDropdown, ConfirmModal } from '../../components/common';
 import { useCart } from '../../context/CartContext';
 import type { StockStatus } from '../../types/Dashboard.types';
+import { getErrorMessage } from '../../utils/error';
 
 const ItemDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -71,7 +72,7 @@ const ItemDetail: React.FC = () => {
             navigate('/dashboard/inventory');
         } catch (err) {
             console.error('Failed to delete product:', err);
-            showToast('Failed to delete product', 'error');
+            showToast(getErrorMessage(err, 'Failed to delete product'), 'error');
             setIsDeleting(false);
         }
     };
@@ -133,7 +134,7 @@ const ItemDetail: React.FC = () => {
             showToast('Product updated successfully', 'success');
         } catch (err) {
             console.error('Failed to update product:', err);
-            showToast('Failed to update product', 'error');
+            showToast(getErrorMessage(err, 'Failed to update product'), 'error');
         }
     };
 

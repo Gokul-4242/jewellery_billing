@@ -4,11 +4,12 @@ import type { Customer } from '../../types/Customer';
 import { Button, Input, FormSelect } from '../../components/common';
 import { useToast } from '../../context/ToastContext';
 import { lookupPincode } from '../../api/pincode';
+import { getErrorMessage } from '../../utils/error';
 
 interface AddCustomerProps {
     initialData?: Customer;
     onBack: () => void;
-    onSave: (customer: Customer) => void;
+    onSave: (customer: Customer) => void | Promise<void>;
 }
 
 interface Phone {
@@ -28,15 +29,16 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ initialData, onBack, onSave }
     );
     const [pincodeLoading, setPincodeLoading] = useState(false);
     const [pincodeStatus, setPincodeStatus] = useState<{ verified: boolean; message: string } | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const [formData, setFormData] = useState({
         name: initialData?.name || '',
         dob: '',
         email: initialData?.email || '',
-        address: '',
-        city: '',
-        state: '',
-        zip: '',
+        address: initialData?.address || '',
+        city: initialData?.city || '',
+        state: initialData?.state || '',
+        zip: initialData?.zip || '',
         billingSame: true,
         loyaltyMember: true,
         material: 'Both'
@@ -89,10 +91,15 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ initialData, onBack, onSave }
             ...prev,
             [name]: type === 'checkbox' ? checked : value
         }));
+
+        if (name === 'zip') {
+            handleZipLookup(value);
+        }
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmitting) return;
 
         if (!formData.name) {
             showToast('Customer name is required.', 'error');
@@ -106,6 +113,10 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ initialData, onBack, onSave }
             name: formData.name,
             email: formData.email,
             phone: phones[0].number || initialData?.phone || '',
+            address: formData.address,
+            city: formData.city,
+            state: formData.state,
+            zip: formData.zip,
             joinedDate: initialData?.joinedDate || new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
             totalSpend: initialData?.totalSpend || 0,
             transactionCount: initialData?.transactionCount || 0,
@@ -113,11 +124,26 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ initialData, onBack, onSave }
             avatar: initialData?.avatar
         };
 
-        showToast(
-            isEditing ? 'Customer profile updated successfully.' : 'New customer profile created.',
-            'success'
-        );
-        onSave(customerData);
+        setIsSubmitting(true);
+        try {
+            await onSave(customerData);
+            showToast(
+                isEditing ? 'Customer profile updated successfully.' : 'New customer profile created.',
+                'success'
+            );
+        } catch (error) {
+            showToast(
+                getErrorMessage(
+                    error,
+                    isEditing
+                        ? 'Unable to update customer profile. Please try again.'
+                        : 'Unable to create customer profile. Please try again.'
+                ),
+                'error'
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -259,9 +285,11 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ initialData, onBack, onSave }
                             <Input
                                 label="Zip Code"
                                 name="zip"
-                                placeholder="10001"
+                                placeholder={pincodeLoading ? 'Looking up...' : '6-digit PIN'}
                                 value={formData.zip}
                                 onChange={handleChange}
+                                icon={pincodeLoading ? 'sync' : pincodeStatus?.verified ? 'check_circle' : undefined}
+                                error={pincodeStatus && !pincodeStatus.verified ? pincodeStatus.message : undefined}
                             />
                         </div>
                         <div className={`${styles.formGroup} ${styles.spanFull} mt-2`}>
@@ -284,8 +312,8 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ initialData, onBack, onSave }
 
                 {/* Action Bar */}
                 <div className={styles.actionBar}>
-                    <Button type="button" variant="outline" onClick={onBack}>Cancel</Button>
-                    <Button type="submit" variant="primary" icon="save">
+                    <Button type="button" variant="outline" onClick={onBack} disabled={isSubmitting}>Cancel</Button>
+                    <Button type="submit" variant="primary" icon="save" loading={isSubmitting}>
                         {isEditing ? 'Update Customer' : 'Save Customer'}
                     </Button>
                 </div>

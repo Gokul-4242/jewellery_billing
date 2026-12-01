@@ -13,6 +13,7 @@ import type { Product } from '../../types/Dashboard.types';
 import type { Transaction } from '../../types/Transaction';
 import { useToast } from '../../context/ToastContext';
 import { useCart } from '../../context/CartContext';
+import { getErrorMessage } from '../../utils/error';
 import avatarImg from '../../assets/billing page.png';
 
 type TrendDirection = 'up' | 'down' | 'stable';
@@ -133,13 +134,17 @@ const Billing: React.FC = () => {
         setEditForm(null);
     };
 
-    const handleSaveCustomer = () => {
+    const handleSaveCustomer = async () => {
         if (editForm) {
-            updateCustomer(editForm);
-            setSelectedCustomer(editForm);
-            setIsEditingCustomer(false);
-            setEditForm(null);
-            showToast('Customer details updated successfully', 'success', 'Updated');
+            try {
+                await updateCustomer(editForm);
+                setSelectedCustomer(editForm);
+                setIsEditingCustomer(false);
+                setEditForm(null);
+                showToast('Customer details updated successfully', 'success', 'Updated');
+            } catch (error) {
+                showToast(getErrorMessage(error, 'Unable to update customer details. Please try again.'), 'error', 'Error');
+            }
         }
     };
 
@@ -451,7 +456,7 @@ const Billing: React.FC = () => {
             navigate(`/dashboard/invoice/view/${newTransaction.id}`, { state: { data: invoiceData } });
         } catch (error: unknown) {
             console.error('Failed to process invoice:', error);
-            const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Transaction Failed';
+            const message = getErrorMessage(error, 'Unable to process the invoice. Please try again.');
             showToast(message, 'error', 'Error');
         } finally {
             setIsProcessing(false);

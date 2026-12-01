@@ -134,8 +134,8 @@ const AddCustomerWrapper = () => {
     return (
         <AddCustomer 
             onBack={() => navigate(fromBilling ? '/dashboard/billing' : '/dashboard/customers')} 
-            onSave={(newCustomer) => {
-                 addCustomer(newCustomer);
+            onSave={async (newCustomer) => {
+                 await addCustomer(newCustomer);
                  if (fromBilling) {
                     navigate('/dashboard/billing', { state: { newCustomerId: newCustomer.id } });
                  } else {
@@ -160,8 +160,8 @@ const EditCustomerWrapper = () => {
         <AddCustomer 
             initialData={customer}
             onBack={() => navigate(fromBilling ? '/dashboard/billing' : '/dashboard/customers')} 
-            onSave={(updatedData) => {
-                 updateCustomer(updatedData);
+            onSave={async (updatedData) => {
+                 await updateCustomer(updatedData);
                  if (fromBilling) {
                     navigate('/dashboard/billing', { state: { newCustomerId: updatedData.id } });
                  } else {

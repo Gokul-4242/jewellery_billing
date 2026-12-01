@@ -5,6 +5,8 @@ import { Button } from '../../components/common';
 import type { Customer } from '../../types/Customer';
 import { useTransactions } from '../../context/useTransactions'; // Assuming context exists
 import { useCustomers } from '../../context/useCustomers';
+import { useToast } from '../../context/ToastContext';
+import { getErrorMessage } from '../../utils/error';
 
 interface CustomerDetailProps {
     customer: Customer;
@@ -18,6 +20,7 @@ const CustomerDetail: React.FC<CustomerDetailProps> = ({ customer, onBack, onEdi
     const [newNote, setNewNote] = useState('');
     const { updateCustomer } = useCustomers();
     const { transactions } = useTransactions();
+    const { showToast } = useToast();
 
     // Filter transactions for this customer
     // Note: In real app, we filter by ID. Mocks might not have IDs set perfectly, checking matching logic.
@@ -41,7 +44,7 @@ const CustomerDetail: React.FC<CustomerDetailProps> = ({ customer, onBack, onEdi
         });
     };
 
-    const handleAddNote = () => {
+    const handleAddNote = async () => {
         if (!newNote.trim()) return;
 
         const note = {
@@ -56,8 +59,13 @@ const CustomerDetail: React.FC<CustomerDetailProps> = ({ customer, onBack, onEdi
             notes: [note, ...(customer.notes || [])]
         };
 
-        updateCustomer(updatedCustomer);
-        setNewNote('');
+        try {
+            await updateCustomer(updatedCustomer);
+            setNewNote('');
+            showToast('Note added successfully', 'success');
+        } catch (error) {
+            showToast(getErrorMessage(error, 'Unable to add note. Please try again.'), 'error');
+        }
     };
 
     return (

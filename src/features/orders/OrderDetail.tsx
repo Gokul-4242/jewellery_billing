@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 import styles from './OrderDetail.module.scss';
 import { useTransactions } from '../../context/useTransactions'; // Using context instead of prop drilling
+import { useToast } from '../../context/ToastContext';
+import { getErrorMessage } from '../../utils/error';
 
 // Helper to format currency
 const formatCurrency = (amount: number) => {
@@ -17,6 +19,7 @@ const OrderDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { transactions, updateTransaction } = useTransactions();
+    const { showToast } = useToast();
     const [showStatusMenu, setShowStatusMenu] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
     const [showCancelModal, setShowCancelModal] = useState(false);
@@ -62,27 +65,37 @@ const OrderDetail: React.FC = () => {
         return styles.success; // On track
     };
 
-    const handleStatusClick = (status: string) => {
+    const handleStatusClick = async (status: string) => {
         if (status === 'Cancelled') {
             setShowCancelModal(true);
             setShowStatusMenu(false);
         } else {
-            // @ts-expect-error - status type may not include all string values
-            updateTransaction({ ...order, status });
             setShowStatusMenu(false);
+            try {
+                // @ts-expect-error - status type may not include all string values
+                await updateTransaction({ ...order, status });
+                showToast(`Order status updated to ${status}`, 'success');
+            } catch (error) {
+                showToast(getErrorMessage(error, 'Unable to update order status. Please try again.'), 'error');
+            }
         }
     };
 
-    const confirmCancellation = () => {
+    const confirmCancellation = async () => {
         if (!cancelReason.trim()) return;
 
-        updateTransaction({ 
-            ...order, 
-            status: 'Cancelled',
-            cancellationReason: cancelReason
-        });
-        setShowCancelModal(false);
-        setCancelReason('');
+        try {
+            await updateTransaction({ 
+                ...order, 
+                status: 'Cancelled',
+                cancellationReason: cancelReason
+            });
+            setShowCancelModal(false);
+            setCancelReason('');
+            showToast('Order cancelled successfully', 'success');
+        } catch (error) {
+            showToast(getErrorMessage(error, 'Unable to cancel the order. Please try again.'), 'error');
+        }
     };
 
     return (

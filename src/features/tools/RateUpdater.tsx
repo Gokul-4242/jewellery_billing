@@ -3,6 +3,7 @@ import styles from './RateUpdater.module.scss';
 import { useRates } from '../../context/RateContext';
 import { Button } from '../../components/common';
 import { useToast } from '../../context/ToastContext';
+import { getErrorMessage } from '../../utils/error';
 
 interface RateUpdaterProps {
     isOpen: boolean;
@@ -12,6 +13,7 @@ interface RateUpdaterProps {
 const RateUpdater: React.FC<RateUpdaterProps> = ({ isOpen, onClose }) => {
     const { rates, updateRate } = useRates();
     const [localRates, setLocalRates] = useState(rates);
+    const [isSaving, setIsSaving] = useState(false);
     const { showToast } = useToast();
 
     // Sync local state with context when modal opens
@@ -27,7 +29,8 @@ const RateUpdater: React.FC<RateUpdaterProps> = ({ isOpen, onClose }) => {
 
     if (!isOpen) return null;
 
-    const handleSave = () => {
+    const handleSave = async () => {
+        if (isSaving) return;
         if (!localRates.gold22k || localRates.gold22k <= 0) {
             showToast('Please enter a valid Gold 22k rate', 'error');
             gold22kRef.current?.focus();
@@ -44,13 +47,20 @@ const RateUpdater: React.FC<RateUpdaterProps> = ({ isOpen, onClose }) => {
             return;
         }
 
-        updateRate('all', {
-            gold22k: Number(localRates.gold22k),
-            gold24k: Number(localRates.gold24k),
-            silver: Number(localRates.silver)
-        });
-        showToast('Rates updated successfully', 'success');
-        onClose();
+        setIsSaving(true);
+        try {
+            await updateRate('all', {
+                gold22k: Number(localRates.gold22k),
+                gold24k: Number(localRates.gold24k),
+                silver: Number(localRates.silver)
+            });
+            showToast('Rates updated successfully', 'success');
+            onClose();
+        } catch (error) {
+            showToast(getErrorMessage(error, 'Unable to update rates. Please try again.'), 'error');
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     return (
@@ -108,8 +118,8 @@ const RateUpdater: React.FC<RateUpdaterProps> = ({ isOpen, onClose }) => {
                 </div>
 
                 <div className={styles.actions}>
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
-                    <Button variant="primary" onClick={handleSave}>Update Rates</Button>
+                    <Button variant="secondary" onClick={onClose} disabled={isSaving}>Cancel</Button>
+                    <Button variant="primary" onClick={handleSave} loading={isSaving}>Update Rates</Button>
                 </div>
             </div>
         </div>

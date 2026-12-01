@@ -7,6 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { useRates } from '../../context/RateContext';
 import { FormSelect } from '../../components/common';
 import type { Transaction } from '../../types/Transaction';
+import { getErrorMessage } from '../../utils/error';
 
 
 const CreateOrder: React.FC = () => {
@@ -243,7 +244,7 @@ const CreateOrder: React.FC = () => {
             }
         } catch (err: unknown) {
             console.error("Failed to save order", err);
-            showToast("Failed to save order. Please try again.", "error", "Submission Error");
+            showToast(getErrorMessage(err, "Failed to save order. Please try again."), "error", "Submission Error");
         }
     };
 

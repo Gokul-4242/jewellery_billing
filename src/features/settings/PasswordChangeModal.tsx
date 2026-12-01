@@ -3,6 +3,7 @@ import styles from './PasswordChangeModal.module.scss';
 import { Button } from '../../components/common';
 import { useUpdatePasswordMutation } from '../../store/api/authApi';
 import { useToast } from '../../context/ToastContext';
+import { getErrorMessage } from '../../utils/error';
 
 interface PasswordChangeModalProps {
     isOpen: boolean;
@@ -50,9 +51,8 @@ const PasswordChangeModal: React.FC<PasswordChangeModalProps> = ({ isOpen, onClo
             onClose();
             // Reset form
             setFormData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-        } catch (err: any) {
-            const message = err.data?.message || err.response?.data?.message || 'Failed to update password';
-            showToast(message, 'error');
+        } catch (err: unknown) {
+            showToast(getErrorMessage(err, 'Unable to update password. Please try again.'), 'error');
         }
     };
 

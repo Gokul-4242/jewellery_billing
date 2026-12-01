@@ -54,7 +54,6 @@ const OrderConfirmation: React.FC = () => {
         name: customer?.name || order?.customerName || "Customer",
         email: customer?.email || "N/A",
         phone: customer?.phone || "N/A",
-        // @ts-expect-error - address field 
         address: customer?.address || "No address on file"
     };
 

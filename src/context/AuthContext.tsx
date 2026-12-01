@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { logout as logoutAction, type User } from '../store/slices/authSlice';
 import { useLoginMutation } from '../store/api/authApi';
+import { getErrorMessage } from '../utils/error';
 
 export type { User };
 
@@ -30,9 +31,9 @@ export const useAuth = (): AuthContextType => {
             if (!token) {
                 throw new Error('Invalid authentication payload returned');
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Login Error:", error);
-            throw new Error(error.data?.message || error.message || 'Login failed due to server error');
+            throw new Error(getErrorMessage(error, 'Unable to sign in right now. Please try again.'));
         }
     };
 

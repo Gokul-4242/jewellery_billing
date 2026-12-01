@@ -5,6 +5,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { useUploadImagesMutation } from '../../store/api/uploadApi';
 import { useToast } from '../../context/ToastContext';
 import { CustomDropdown } from '../../components/common';
+import { getErrorMessage } from '../../utils/error';
 
 const AddItem: React.FC = () => {
     const navigate = useNavigate();
@@ -144,9 +145,9 @@ const AddItem: React.FC = () => {
             await addProduct(productPayload);
             showToast('Product added successfully!', 'success');
             navigate('/dashboard/inventory');
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Failed to add product:", error);
-            showToast(error?.data?.message || error?.response?.data?.message || error?.message || 'Failed to upload product', 'error');
+            showToast(getErrorMessage(error, 'Unable to save the product. Please try again.'), 'error');
         } finally {
             setIsSubmitting(false);
         }
